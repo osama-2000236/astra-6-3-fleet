@@ -21,7 +21,17 @@ A reusable T3 Code skill for leading mixed-model teams across small fixes, large
 
 Copy this repository directory into your skills directory. T3 Code users can install it at `~/.codex/skills/astra-6-3-fleet`. The skill is also compatible with agent skill directories that load `SKILL.md`.
 
-Invoke it with `use astra-6-3-fleet` or describe a multi-agent plan, effort-based routing, a PR review sweep, or a large task list.
+Invoke it with `/astra-6-3-fleet run <goal>` or say `use astra-6-3-fleet`. Slash-style team commands are
+available inside the skill:
+
+```text
+/astra-6-3-fleet team list
+/astra-6-3-fleet team add opencode/kimi-k3.1-pro tier=heavy cost=open-weight
+/astra-6-3-fleet team remove kimi
+```
+
+Small tasks use a fast single-agent path. Large plans, risky changes, and explicit team requests use the
+full routing and review workflow.
 
 ## Manage your team
 

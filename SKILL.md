@@ -8,8 +8,8 @@ description: >-
   to merge. Mixes in Claude, Gemini, OpenCode, ACP, free and open-weight models by capability; free and
   open-weight models always run at maximum effort. Use for big plans, many tasks, multi-milestone
   features, refactors, migrations, PR review sweeps, "team of agents", "subagents", "effort-based
-  routing", "use cheap/low effort/free models for easy tasks", or when the user names astra-6-3-fleet. Not
-  for one small edit.
+  routing", "use cheap/low effort/free models for easy tasks", or when the user names astra-6-3-fleet.
+  It also provides a fast single-agent path for small edits.
 ---
 
 # Astra 6.3 Fleet
@@ -36,6 +36,31 @@ user choices beat this skill. `<skill-dir>` is this file's folder.
 6. **Use the whole team.** Models outside Codex join by capability and power, not brand. **Free and
    open-weight models always run at their maximum available effort.** Rules:
    `<skill-dir>/references/team.md`.
+
+## Slash invocation
+
+Treat `/astra-6-3-fleet` as the skill's command namespace when the host supports slash-style skill
+invocations. The command is interpreted by the leader in the current conversation. It does not require a
+shell or a globally installed executable.
+
+```text
+/astra-6-3-fleet run <goal>
+/astra-6-3-fleet team list
+/astra-6-3-fleet team add <provider>/<model> tier=heavy cost=free tags=backend
+/astra-6-3-fleet team set <match> tier=mid roles=review,research
+/astra-6-3-fleet team remove <match>
+/astra-6-3-fleet team bench <match>
+/astra-6-3-fleet team unbench <match>
+/astra-6-3-fleet team leader <provider>/<model>@xhigh
+/astra-6-3-fleet team policy budget=economy prs=user-merges
+/astra-6-3-fleet team check
+```
+
+The words after `run` are the project goal. A team command changes the saved roster and returns a compact
+confirmation before any project work begins. Natural-language equivalents such as “add Gemini as a
+reviewer” are accepted too. The skill cannot create a new slash-command feature in a host that does not
+support custom commands, so it treats the namespace above as an invocation convention and always remains
+usable by saying “use Astra 6.3 Fleet”.
 
 ## Team command
 
@@ -75,6 +100,10 @@ change could not be persisted.
 
 0. **Apply roster commands first.** Parse explicit `team` changes in the user's invocation before asking
    kickoff questions. If the user says “same team” or gives no roster changes, load the saved team.
+0.5. **Choose the smallest viable mode.** For one file, a known fix, a mechanical edit, or a short
+   answer with a clear check, use one capable child or do it directly. Skip capability scouting,
+   multi-model debate, worktrees, and PR creation unless the user asks for them. For a multi-file change,
+   uncertain bug, release gate, or explicit team request, use the full workflow below.
 1. **Detect.** Call `orchestrator_capabilities` (no args, plus `search:"<name>"` for any model the
    user names). Keep providers with `canRunChildTask:true` and no constraints. Note the leader's
    `inheritedModel`, `inheritedOptions`, and `runtimeMode`.
@@ -113,6 +142,11 @@ change could not be persisted.
 6. **Record** the answers in the roster (global) and the ledger (project). The ledger template is in
    `models.md`. Add `.fleet/` to `.git/info/exclude` so it never gets committed.
 
+7. **Set a usage budget.** Default to 4 live children, one scouting pass, and one review pass per
+   change. Batch independent read-only questions into one child. Keep each brief under 272k input tokens,
+   avoid repeating repository output, and compact the ledger instead of carrying full child transcripts.
+   Increase concurrency or add reviewers only when risk, not uncertainty about the plan, justifies it.
+
 ## 2. Plan
 
 1. **Recon cheaply.** For unfamiliar code, send 1-3 Light/Mid research children in parallel. Each maps
@@ -123,7 +157,8 @@ change could not be persisted.
 3. **Decompose** into tasks that each end in a checkable result and touch a clear file set. Merge tiny
    related tasks into one packet: each child pays a cold-start cost. Split anything a single child
    can't finish and verify in one run.
-4. **Classify** each task: category (see `models.md`), tier (table below), dependencies, file set.
+4. **Classify** each task: category (see `models.md`), tier (table below), dependencies, file set. Do not
+   create a child for a task that is faster and safer to finish directly.
 5. **Schedule waves.** A wave is a set of independent tasks with no overlapping files. Default 4 live
    children, up to 8 for read-only sweeps, hard cap 20. Write the plan to the ledger and show the user
    a compact table (wave, task, tier, model). Then start, unless a decision with no safe default is
