@@ -1,0 +1,19 @@
+name: Bug report
+description: Report a reproducible problem in the skill or roster manager
+title: "bug: "
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What happened and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Include the command, provider, and relevant output. Never include secrets.
+    validations:
+      required: true
