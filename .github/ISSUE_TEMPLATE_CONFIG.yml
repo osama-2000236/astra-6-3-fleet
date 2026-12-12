@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Usage questions
+    url: https://github.com/osama-2000236/astra-6-3-fleet/discussions
+    about: Ask how to configure or use Astra 6.3 Fleet.
