@@ -59,8 +59,11 @@ python scripts/team.py team remove kimi
 python scripts/team.py team bench claude
 python scripts/team.py team unbench claude
 python scripts/team.py team policy budget=balanced prs=user-merges data=non-sensitive
+python scripts/team.py team leader codex/gpt-6.3-astra@xhigh
 python scripts/team.py team check
 ```
+
+The leader must be an existing team member. Add a model first, then promote it with `team leader`.
 
 You can also say “add Gemini as a heavy reviewer”, “remove Kimi”, or “show my team” when invoking the skill. The leader applies those changes before routing the project.
 

@@ -30,6 +30,7 @@ PATH = os.path.join(HOME, "team.json")
 TIERS = ("heavy", "mid", "light")
 COSTS = ("free", "open-weight", "subscription", "paid")
 STATUSES = ("active", "probation", "benched")
+ROLES = ("any", "implement", "review", "research", "design", "test")
 OPEN_WEIGHT_HINTS = ("kimi", "moonshot", "glm", "qwen", "deepseek", "llama", "gemma", "devstral",
                      "codestral", "mixtral", "step-", "stepfun", "hy3", "hy4", "minimax", "gpt-oss",
                      "nemotron", "phi-", "olmo")
@@ -130,10 +131,9 @@ def apply_kv(m, kv):
             m["tags"] = [t.strip() for t in v.split(",") if t.strip()]
         elif k == "roles":
             roles = [t.strip() for t in v.split(",") if t.strip()]
-            allowed = {"any", "implement", "review", "research", "design", "test"}
-            bad = [r for r in roles if r not in allowed]
+            bad = [r for r in roles if r not in ROLES]
             if bad:
-                die(f"unknown role(s) {bad}; use {sorted(allowed)}")
+                die(f"unknown role(s) {bad}; use {ROLES}")
             m["roles"] = roles or ["any"]
         elif k == "effort":
             m["effort"] = v or None
@@ -186,12 +186,18 @@ def validate(team):
         if mid in ids:
             issues.append(f"duplicate member: {mid}")
         ids.add(mid)
+        if not m.get("provider") or not m.get("model"):
+            issues.append(f"{mid}: provider and model are required")
+        elif mid != f"{m['provider']}/{m['model']}":
+            issues.append(f"{mid}: id must equal provider/model")
         if m.get("status") not in STATUSES:
             issues.append(f"{mid}: invalid status")
-        if not set(m.get("tiers", [])) <= set(TIERS):
+        if not m.get("tiers") or not set(m.get("tiers", [])) <= set(TIERS):
             issues.append(f"{mid}: invalid tier")
         if m.get("cost") not in COSTS:
             issues.append(f"{mid}: invalid cost")
+        if not m.get("roles") or not set(m.get("roles", [])) <= set(ROLES):
+            issues.append(f"{mid}: at least one role is required")
         if m.get("cost") in ("free", "open-weight") and m.get("effort") != "MAX":
             issues.append(f"{mid}: free/open-weight member must use effort=MAX")
     if leader_id and not any(m.get("id") == leader_id for m in team.get("members", [])):
@@ -203,6 +209,8 @@ def validate(team):
         issues.append("policy.prs must be leader-merges, user-merges, or no-prs")
     if policy.get("data") not in ("any", "non-sensitive", "never"):
         issues.append("policy.data must be any, non-sensitive, or never")
+    if team.get("leader", {}).get("effort") not in ("low", "medium", "high", "xhigh", "max", "ultra", "persistent"):
+        issues.append("leader.effort is invalid")
     return issues
 
 
@@ -323,6 +331,9 @@ def main(argv):
         team = need()
         for match in rest:
             m = find(team, match)
+            leader_id = f"{team['leader'].get('provider', '')}/{team['leader'].get('model', '')}"
+            if m["id"] == leader_id:
+                die("cannot remove the active leader; set a new leader first")
             team["members"].remove(m)
             print(f"removed {m['id']}")
         if not team["members"]:
@@ -341,6 +352,10 @@ def main(argv):
         team = need()
         mid, effort = rest[0].rsplit("@", 1)
         prov, model = split_id(mid)
+        if not any(m["id"] == mid for m in team["members"]):
+            die(f"leader must already be a team member: '{mid}'")
+        if effort not in ("low", "medium", "high", "xhigh", "max", "ultra", "persistent"):
+            die("leader effort must be low, medium, high, xhigh, max, ultra, or persistent")
         team["leader"] = {"provider": prov, "model": model, "effort": effort}
         save(team)
         show(team)

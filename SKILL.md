@@ -111,8 +111,9 @@ change could not be persisted.
    grouped by provider. Mark saved members `[x]`, benched members `[ ]`, and newly detected models `[ ]`.
    Do not invent providers or models that the catalog did not return.
 2. **Load memory.** Read `~/.astra-6-3-fleet/roster.md` if it exists (global model roster and track record).
-   Read `<repo>/.fleet/ledger.md` if it exists. If it does, you are **resuming**: skip to step 4 of
-   Plan.
+   Read `<repo>/.fleet/ledger.md` if it exists. If it does, you are **resuming**: reconcile completed and
+   pending tasks, preserve its acceptance criteria, and continue at the next incomplete plan step. Do not
+   skip checks merely because a ledger exists.
 3. **Ask the user ONE batched question** (use the host's multiple-choice question tool if available,
    otherwise one plain message, then end your turn). Present the provider panel as checkboxes or a
    selectable list. Pre-fill answers from detection and the roster, and skip anything the user already
@@ -141,10 +142,11 @@ change could not be persisted.
    Accept checkbox changes, `add:` lines, `remove:` lines, or natural language. Resolve every added model
    against the capabilities catalog before dispatch. Keep the panel short by collapsing providers with
    no enabled child models and offering `team menu` for the full saved roster.
-   Default team when the user just says "go": Heavy = `codex/gpt-6.3-astra` at `xhigh`/`high`;
-   Mid = `gpt-6.3-astra` at `medium`; Light = `gpt-6.3-astra` at `low`. Failover = the same model on
-   `codex_hub`. If they are enabled, add Claude Fable 5.2 for visual design and Claude Opus 5.5 as a
-   cross-family reviewer. See the baseline profiles in `models.md`.
+   Default team when the user just says "go": use the detected inherited leader when it is available,
+   otherwise use the Astra model exposed by the catalog. Place that model at Heavy `xhigh`/`high`, Mid
+   `medium`, and Light `low`, then use the detected `codex_hub` seat as failover when available. If they
+   are enabled, suggest Claude Fable 5.2 for visual design and Claude Opus 5.5 as a cross-family reviewer.
+   See the baseline profiles in `models.md`.
 4. **Profile and place new models.** For every roster model without a profile, or with one older than
    30 days, run the scouting procedure in `<skill-dir>/references/models.md`: a web search on strengths
    per task category, saved with date and sources. Do it with one Light research child, not in your

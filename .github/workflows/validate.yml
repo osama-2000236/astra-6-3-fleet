@@ -17,6 +17,8 @@ jobs:
           python-version: '3.x'
       - name: Compile scripts
         run: python -m py_compile scripts/team.py
+      - name: Run roster manager tests
+        run: python -m unittest discover -s tests -v
       - name: Validate default roster
         env:
           ASTRA_FLEET_HOME: ${{ runner.temp }}/astra-fleet
