@@ -29,6 +29,12 @@ Ask in the same batched kickoff question:
 3. **Data policy for free or third-party endpoints:** send any code / only non-sensitive tasks (public
    docs, generic code, tests) / never.
 
+Render the answer as a selectable provider panel when the host offers checkboxes. Each row contains the
+provider/model, tier, cost class, and roles. Existing members are checked, benched members are unchecked,
+and newly detected catalog entries are unchecked. The user can reply with checked rows, `Add:` lines, or
+`Remove:` lines. This avoids making the user remember provider IDs while still allowing any provider in the
+T3 catalog. The local equivalent is `python scripts/team.py team menu`.
+
 Save the answers in the roster. On later runs, show the saved team plus any **newly detected**
 models, and ask "same team, or changes?". Never silently drop a model the user picked. If one is
 unavailable, say so.

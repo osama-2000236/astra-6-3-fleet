@@ -6,11 +6,13 @@ Model ids are "<providerInstanceId>/<model>"; the model part may itself contain 
 
 Usage:
   team.py list [--json]
+  team.py menu                     # print a checkable roster selection panel
   team.py init                       # create the default Astra team if missing
   team.py add <provider/model> [tier=heavy,mid,light] [cost=free|open-weight|subscription|paid]
               [tags=design,backend] [roles=any|implement,review,research,design,test]
               [effort=<value>] [maxEffort=<value>] [opt.<key>=<value> ...] [notes="..."]
   team.py set <match> key=value ...  # same keys as add, plus status=active|probation|benched
+              # identity can be changed with id=<provider/model>, or provider=<id> model=<name>
   team.py remove <match> [<match> ...]
   team.py bench <match> / unbench <match>
   team.py leader <provider/model>@<effort>
@@ -164,6 +166,13 @@ def guess_cost(model):
     return "paid"
 
 
+def set_identity(member, mid):
+    provider, model = split_id(mid)
+    member["id"] = mid
+    member["provider"] = provider
+    member["model"] = model
+
+
 def validate(team):
     issues = []
     leader_id = f"{team.get('leader', {}).get('provider', '')}/{team.get('leader', {}).get('model', '')}"
@@ -223,6 +232,19 @@ def show(team):
         print("\nACTION: resolve maxEffort from orchestrator_capabilities for: " + ", ".join(unresolved))
 
 
+def menu(team):
+    """Print a copy/paste-friendly selection panel for the saved roster."""
+    print("# Astra 6.3 Fleet team selection")
+    print("# Keep [x] to include a model. Change tier, cost, or role fields before invoking the skill.")
+    for provider in sorted({m["provider"] for m in team["members"]}):
+        print(f"\n## {provider}")
+        for m in sorted((m for m in team["members"] if m["provider"] == provider), key=lambda x: x["id"]):
+            mark = "x" if m.get("status") != "benched" else " "
+            print(f"- [{mark}] {m['id']} | tier={','.join(m['tiers'])} | cost={m['cost']} | roles={','.join(m['roles'])}")
+    print("\n# Add a catalog entry: [ ] provider=<providerInstanceId> model=<model> tier=<heavy|mid|light>")
+    print("# Remove an entry: /astra-6-3-fleet team remove <unique-name>")
+
+
 def main(argv):
     if not argv or argv[0] in ("-h", "--help", "help"):
         print(__doc__)
@@ -244,18 +266,30 @@ def main(argv):
             print(json.dumps(team, indent=2))
         else:
             show(team)
+    elif cmd == "menu":
+        menu(need())
     elif cmd == "add":
         if not rest:
-            die("add needs <provider/model>")
+            die("add needs <provider/model> or provider=<id> model=<name>")
         team = need()
-        mid = rest[0]
+        if "=" in rest[0]:
+            initial = parse_kv(rest)
+            provider = initial.pop("provider", None)
+            model = initial.pop("model", None)
+            if not provider or not model:
+                die("provider=<id> and model=<name> are both required when using key=value form")
+            mid = f"{provider}/{model}"
+            options = initial
+        else:
+            mid = rest[0]
+            options = parse_kv(rest[1:])
         prov, model = split_id(mid)
         if any(m["id"] == mid for m in team["members"]):
             die(f"'{mid}' is already on the team; use set")
         m = {"id": mid, "provider": prov, "model": model, "tiers": ["light"], "cost": guess_cost(model),
              "tags": [], "roles": ["any"], "effort": None, "maxEffort": None, "options": {},
              "status": "probation", "notes": "", "record": {"pass": 0, "fail": 0, "escalated": 0}}
-        apply_kv(m, parse_kv(rest[1:]))
+        apply_kv(m, options)
         team["members"].append(m)
         save(team)
         print(f"added {mid} (cost={m['cost']}, tiers={','.join(m['tiers'])}, status={m['status']})")
@@ -265,7 +299,21 @@ def main(argv):
             die("set needs <match> key=value ...")
         team = need()
         m = find(team, rest[0])
-        apply_kv(m, parse_kv(rest[1:]))
+        changes = parse_kv(rest[1:])
+        identity = changes.pop("id", None)
+        provider = changes.pop("provider", None)
+        model = changes.pop("model", None)
+        if identity and (provider or model):
+            die("use id=provider/model, or provider=... model=..., not both")
+        if provider or model:
+            if not provider or not model:
+                die("provider=<id> and model=<name> must be supplied together")
+            identity = f"{provider}/{model}"
+        if identity:
+            if any(other is not m and other["id"] == identity for other in team["members"]):
+                die(f"'{identity}' is already on the team")
+            set_identity(m, identity)
+        apply_kv(m, changes)
         save(team)
         print(f"updated {m['id']}")
         show(team)
@@ -328,7 +376,7 @@ def main(argv):
         save(default_team())
         print(f"reset to default (backup: {PATH}.bak)")
         show(load())
-    elif cmd == "check":
+    elif cmd in ("check", "doctor"):
         team = need()
         issues = validate(team)
         if issues:

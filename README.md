@@ -26,9 +26,22 @@ available inside the skill:
 
 ```text
 /astra-6-3-fleet team list
+/astra-6-3-fleet team menu
 /astra-6-3-fleet team add opencode/kimi-k3.1-pro tier=heavy cost=open-weight
 /astra-6-3-fleet team remove kimi
 ```
+
+Any provider can be added with either an ID or separate fields. This is useful when a provider's model
+name contains slashes:
+
+```text
+/astra-6-3-fleet team add provider=claudeAgent model=claude-opus-5-5 tier=heavy cost=subscription tags=architecture,review
+/astra-6-3-fleet team add provider=antigravity_3 model=gemini-4-neon tier=mid cost=subscription tags=long-context,vision
+/astra-6-3-fleet team set kimi id=opencode/nvidia/kimi-k3.1-pro tier=heavy,mid roles=review,research
+```
+
+The same fields work for every provider. The manager validates duplicates, preserves the model's track
+record when its identity changes, and pins free or open-weight models to maximum effort.
 
 Small tasks use a fast single-agent path. Large plans, risky changes, and explicit team requests use the
 full routing and review workflow.
@@ -39,6 +52,7 @@ The bundled manager uses only Python's standard library and stores the roster in
 
 ```powershell
 python scripts/team.py team list
+python scripts/team.py team menu
 python scripts/team.py team add opencode/kimi-k3.1-pro tier=heavy cost=open-weight tags=backend,reasoning
 python scripts/team.py team set kimi tier=mid roles=review,research notes="review-only until probation passes"
 python scripts/team.py team remove kimi
@@ -50,7 +64,13 @@ python scripts/team.py team check
 
 You can also say “add Gemini as a heavy reviewer”, “remove Kimi”, or “show my team” when invoking the skill. The leader applies those changes before routing the project.
 
+At kickoff, T3 Code capabilities are displayed as a provider-grouped checkbox panel. Check a model to
+include it, uncheck it to bench it, or reply with `Add:` and `Remove:` lines. The panel includes only
+providers that T3 Code reports as enabled and capable of child tasks.
+
 ## Workflow
+
+![Astra 6.3 Fleet workflow](docs/t3-code-workflow.svg)
 
 ```mermaid
 flowchart LR

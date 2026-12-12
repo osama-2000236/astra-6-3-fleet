@@ -107,12 +107,16 @@ change could not be persisted.
 1. **Detect.** Call `orchestrator_capabilities` (no args, plus `search:"<name>"` for any model the
    user names). Keep providers with `canRunChildTask:true` and no constraints. Note the leader's
    `inheritedModel`, `inheritedOptions`, and `runtimeMode`.
+   Build a selection panel from this response. Include every enabled provider and every model it exposes,
+   grouped by provider. Mark saved members `[x]`, benched members `[ ]`, and newly detected models `[ ]`.
+   Do not invent providers or models that the catalog did not return.
 2. **Load memory.** Read `~/.astra-6-3-fleet/roster.md` if it exists (global model roster and track record).
    Read `<repo>/.fleet/ledger.md` if it exists. If it does, you are **resuming**: skip to step 4 of
    Plan.
 3. **Ask the user ONE batched question** (use the host's multiple-choice question tool if available,
-   otherwise one plain message, then end your turn). Pre-fill answers from detection and the roster, and
-   skip anything the user already answered:
+   otherwise one plain message, then end your turn). Present the provider panel as checkboxes or a
+   selectable list. Pre-fill answers from detection and the roster, and skip anything the user already
+   answered:
    - **Non-Codex subagents (always ask):** list every enabled non-Codex provider and model, grouped,
      plus the disabled providers by name. Ask which join, the cost class of each (free / open-weight /
      subscription / paid), any extra models to add, and the data policy for free or third-party
@@ -124,6 +128,19 @@ change could not be persisted.
    - **PR policy:** PR per task and the leader merges after green CI plus a passing review / PR per task
      and the user merges (default) / commits on one branch, no PRs.
    - **Off-limits:** paths, deploys, data, or anything children must not touch.
+   Use this compact row format so the user can answer with checks or a short change list:
+
+   ```text
+   [x] claudeAgent/claude-opus-5-5   tier: Heavy   cost: subscription   roles: review,architecture
+   [ ] opencode/nvidia/kimi-k3.1-pro  tier: Mid     cost: open-weight    roles: review,research
+   [ ] acpRegistry_copilot/default    tier: Mid     cost: subscription   roles: implementation
+   Add: provider=<id> model=<name> tier=<Heavy|Mid|Light> cost=<class> roles=<...>
+   Remove: <model or provider>
+   ```
+
+   Accept checkbox changes, `add:` lines, `remove:` lines, or natural language. Resolve every added model
+   against the capabilities catalog before dispatch. Keep the panel short by collapsing providers with
+   no enabled child models and offering `team menu` for the full saved roster.
    Default team when the user just says "go": Heavy = `codex/gpt-6.3-astra` at `xhigh`/`high`;
    Mid = `gpt-6.3-astra` at `medium`; Light = `gpt-6.3-astra` at `low`. Failover = the same model on
    `codex_hub`. If they are enabled, add Claude Fable 5.2 for visual design and Claude Opus 5.5 as a
@@ -146,6 +163,9 @@ change could not be persisted.
    change. Batch independent read-only questions into one child. Keep each brief under 272k input tokens,
    avoid repeating repository output, and compact the ledger instead of carrying full child transcripts.
    Increase concurrency or add reviewers only when risk, not uncertainty about the plan, justifies it.
+
+Read `<skill-dir>/references/use-cases.md` when the user needs a concrete T3 Code invocation example or
+when choosing between the fast path, a full feature plan, and a PR review sweep.
 
 ## 2. Plan
 
